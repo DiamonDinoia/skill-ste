@@ -33,10 +33,14 @@ trap 'rm -rf "$bad"' EXIT
 cp -r "$root/." "$bad/"
 chmod -R a+rX "$bad"  # mktemp -d is 0700: the container user must read the copy
 sed -i 's/^name: ste$/name: STE_bad/' "$bad/skills/ste/SKILL.md"
+mkdir "$bad/commands" && touch "$bad/commands/ste.md"
 if log=$(run "$bad" 2>&1); then echo "$log"; echo "control FAILED: the broken skill passed"; exit 1; fi
 echo "$log"
 # The failure must come from the name check, not from an unreadable mount.
 if ! grep -q '^FAIL frontmatter name/description' <<<"$log" || grep -qiE 'EACCES|permission denied' <<<"$log"; then
   echo "control FAILED: the run failed, but not on the invalid name"; exit 1
 fi
-echo "control PASSED: the broken skill failed on the name check"
+if ! grep -q '^FAIL no command hides a skill' <<<"$log"; then
+  echo "control FAILED: the planted command passed"; exit 1
+fi
+echo "control PASSED: the broken skill failed on the name check and on the planted command"
